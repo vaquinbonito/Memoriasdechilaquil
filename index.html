@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>En Memoria de Chilaquil 🐾🤍</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cormorant Garamond (elegante/emotiva) y Plus Jakarta Sans (legible/limpia) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FAF6F0',
+                        warmGold: '#D4A373',
+                        softAmber: '#FAEDCD',
+                        nightSky: '#1E2436',
+                        deepTwilight: '#141824',
+                        starlight: '#FFFDF9'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos personalizados para animaciones celestiales, vela y Polaroids */
+        body {
+            background: linear-gradient(180deg, #141824 0%, #1E2436 35%, #2D324A 65%, #FAF6F0 100%);
+            color: #2C2A29;
+            overflow-x: hidden;
+        }
+
+        /* Partículas estrelladas flotantes */
+        #starfield {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Animación de entrada suave al hacer scroll */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: all 1s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Marcos estilo Polaroid */
+        .polaroid {
+            background: #FFFDF9;
+            padding: 14px 14px 36px 14px;
+            box-shadow: 0 15px 35px rgba(20, 24, 36, 0.14), 0 3px 10px rgba(0, 0, 0, 0.06);
+            border-radius: 6px;
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+        }
+        .polaroid:hover {
+            transform: translateY(-8px) rotate(0deg) scale(1.02) !important;
+            box-shadow: 0 22px 45px rgba(212, 163, 115, 0.25), 0 8px 20px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        /* Flama animada de la vela virtual */
+        @keyframes flicker {
+            0%, 100% { transform: scale(1) rotate(-1deg); opacity: 0.95; }
+            25% { transform: scale(1.06, 0.96) rotate(1.5deg); opacity: 1; }
+            50% { transform: scale(0.95, 1.05) rotate(-1.5deg); opacity: 0.9; }
+            75% { transform: scale(1.03, 0.98) rotate(1deg); opacity: 1; }
+        }
+        .candle-flame {
+            animation: flicker 2.8s infinite ease-in-out;
+            transform-origin: bottom center;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        .candle-glow {
+            box-shadow: 0 0 45px 15px rgba(251, 191, 36, 0.45), 0 0 90px 35px rgba(245, 158, 11, 0.2);
+            transition: opacity 0.8s ease;
+        }
+
+        /* Huellitas flotantes al hacer clic */
+        @keyframes floatPaw {
+            0% {
+                opacity: 0;
+                transform: translateY(0) scale(0.6) rotate(var(--rot, 0deg));
+            }
+            20% {
+                opacity: 0.95;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-130px) scale(1.2) rotate(var(--rot, 15deg));
+            }
+        }
+        .floating-paw {
+            position: fixed;
+            pointer-events: none;
+            z-index: 50;
+            animation: floatPaw 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Brillo sutil dorado */
+        .gold-shimmer {
+            background: linear-gradient(90deg, #F6E2B3 0%, #FFFDF9 50%, #D4A373 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-warmGold/30 selection:text-nightSky relative min-h-screen">
+
+    <!-- Lienzo de estrellas y partículas celestiales -->
+    <canvas id="starfield"></canvas>
+
+    <!-- Reproductor Flotante de Música ("Happier" - Marshmello ft. Bastille) -->
+    <div class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-40">
+        <div class="bg-nightSky/90 backdrop-blur-md border border-warmGold/30 text-cream rounded-2xl p-3.5 shadow-2xl flex items-center justify-between gap-3 transition-all duration-300">
+            <div class="flex items-center gap-3 min-w-0">
+                <button id="playPauseBtn" aria-label="Reproducir o pausar música" class="w-11 h-11 rounded-full bg-gradient-to-tr from-warmGold to-amber-200 text-nightSky flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-transform shrink-0 cursor-pointer">
+                    <i id="playIcon" data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
+                    <i id="pauseIcon" data-lucide="pause" class="w-5 h-5 fill-current hidden"></i>
+                </button>
+                <div class="min-w-0">
+                    <p class="text-xs uppercase tracking-widest text-warmGold font-medium">Melodía para Chilaquil</p>
+                    <p id="trackTitle" class="text-sm font-medium text-starlight truncate">Happier — Marshmello ft. Bastille</p>
+                    <p id="musicStatus" class="text-[11px] text-cream/70 truncate">Toca Play para escuchar</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Control de Volumen -->
+                <div class="hidden sm:flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-xl">
+                    <i data-lucide="volume-2" class="w-3.5 h-3.5 text-warmGold"></i>
+                    <input id="volumeSlider" type="range" min="0" max="100" value="65" aria-label="Volumen" class="w-14 accent-warmGold cursor-pointer h-1 bg-white/20 rounded-lg">
+                </div>
+                <!-- Botón opcional para cargar MP3 local -->
+                <label for="localAudioInput" title="Cargar archivo MP3 propio" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-cream/80 hover:text-warmGold transition-colors cursor-pointer">
+                    <i data-lucide="folder-heart" class="w-4 h-4"></i>
+                    <input id="localAudioInput" type="file" accept="audio/*" class="hidden">
+                </label>
+            </div>
+        </div>
+        <!-- Reproductor de YouTube oculto para audio ambiental (ID: m7Bc3pLyij0) -->
+        <div class="w-0 h-0 overflow-hidden opacity-0 pointer-events-none">
+            <div id="youtube-player"></div>
+        </div>
+        <audio id="localAudioPlayer" loop class="hidden"></audio>
+    </div>
+
+    <!-- Contenido Principal -->
+    <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-28">
+
+        <!-- 1. ENCABEZADO CELESTIAL -->
+        <header class="text-center text-starlight pt-6 pb-16 sm:pt-12 sm:pb-20 reveal active">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-warmGold/30 text-amber-200/90 text-xs sm:text-sm tracking-widest uppercase mb-6 backdrop-blur-sm">
+                <span>🐾</span>
+                <span>Por siempre en nuestro corazón</span>
+                <span>🤍</span>
+            </div>
+
+            <h1 class="font-serif text-5xl sm:text-7xl font-bold tracking-tight mb-4 gold-shimmer drop-shadow-sm">
+                Chilaquil
+            </h1>
+
+            <p class="font-serif italic text-xl sm:text-3xl text-amber-100/90 max-w-2xl mx-auto leading-relaxed">
+                “Mi laquil bello y mi patas de cerdito hermoso”
+            </p>
+
+            <div class="mt-8 flex justify-center items-center gap-4 text-warmGold/60">
+                <span class="h-px w-16 bg-gradient-to-r from-transparent to-warmGold/60"></span>
+                <i data-lucide="sparkles" class="w-5 h-5 text-amber-200 animate-pulse"></i>
+                <span class="h-px w-16 bg-gradient-to-l from-transparent to-warmGold/60"></span>
+            </div>
+
+            <!-- Botón de invitación a reproducir música desde el inicio -->
+            <div class="mt-8">
+                <button id="heroPlayBtn" class="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-warmGold/20 hover:bg-warmGold/30 border border-warmGold/50 text-amber-100 text-sm font-medium transition-all hover:scale-105 cursor-pointer backdrop-blur-sm">
+                    <i data-lucide="music" class="w-4 h-4 text-warmGold"></i>
+                    <span>Acompañar este recuerdo con “Happier”</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. GALERÍA DE RECUERDOS (POLAROIDS) -->
+        <section aria-label="Galería de recuerdos de Chilaquil" class="my-10 sm:my-16 reveal">
+            <div class="text-center mb-10">
+                <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-starlight">
+                    Instantes que se vuelven eternos
+                </h2>
+                <p class="text-cream/80 text-sm sm:text-base mt-2 max-w-xl mx-auto">
+                    Cada mirada, cada siesta y cada travesura tuya iluminaron los días más bonitos.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10 items-center">
+                <!-- Foto 1: 54900.jpg -->
+                <article class="polaroid -rotate-2 mx-auto w-full max-w-sm">
+                    <div class="aspect-[4/5] w-full overflow-hidden rounded bg-stone-200 relative">
+                        <img src="54900.jpg"
+                             alt="Chilaquil descansando junto a su dueña"
+                             onerror="this.src='https://placehold.co/600x750/2D324A/FAF6F0?text=Chilaquil+%F0%9F%90%BE'"
+                             class="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105">
+                    </div>
+                    <div class="pt-4 text-center">
+                        <p class="font-serif italic text-xl text-nightSky font-semibold">
+                            Siempre cerquita de ti
+                        </p>
+                        <p class="text-xs text-stone-500 mt-1">
+                            Tu lugar favorito en el mundo era a su lado 🤍
+                        </p>
+                    </div>
+                </article>
+
+                <!-- Foto 2: 54895.jpg -->
+                <article class="polaroid rotate-1 md:-translate-y-4 mx-auto w-full max-w-sm">
+                    <div class="aspect-[4/5] w-full overflow-hidden rounded bg-stone-200 relative">
+                        <img src="54895.jpg"
+                             alt="Chilaquil mirando tiernamente entre hojitas verdes"
+                             onerror="this.src='https://placehold.co/600x750/2D324A/FAF6F0?text=Mi+Laquil+Bello+%E2%9C%A8'"
+                             class="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105">
+                    </div>
+                    <div class="pt-4 text-center">
+                        <p class="font-serif italic text-xl text-nightSky font-semibold">
+                            Esa miradita llena de dulzura
+                        </p>
+                        <p class="text-xs text-stone-500 mt-1">
+                            Ojitos que hablaban con puro amor ✨
+                        </p>
+                    </div>
+                </article>
+
+                <!-- Foto 3: 54893.jpg -->
+                <article class="polaroid -rotate-1 mx-auto w-full max-w-sm">
+                    <div class="aspect-[4/5] w-full overflow-hidden rounded bg-stone-200 relative">
+                        <img src="54893.jpg"
+                             alt="Collage de momentos felices de Chilaquil"
+                             onerror="this.src='https://placehold.co/600x750/2D324A/FAF6F0?text=Patas+de+Cerdito+%F0%9F%90%BE'"
+                             class="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105">
+                    </div>
+                    <div class="pt-4 text-center">
+                        <p class="font-serif italic text-xl text-nightSky font-semibold">
+                            Alegría en cada patita
+                        </p>
+                        <p class="text-xs text-stone-500 mt-1">
+                            Tu sonrisa y tus siestas vivirán por siempre 🐾
+                        </p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- 3. CARTA DE DESPEDIDA Y PUENTE DEL ARCOÍRIS -->
+        <section aria-label="Carta conmemorativa para Chilaquil" class="my-16 sm:my-24 reveal">
+            <div class="bg-starlight/95 backdrop-blur-md rounded-3xl p-8 sm:p-14 shadow-2xl border border-warmGold/40 max-w-3xl mx-auto relative overflow-hidden">
+                <!-- Detalle decorativo superior -->
+                <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-200 via-warmGold to-amber-200"></div>
+
+                <div class="text-center mb-8">
+                    <span class="text-3xl">🌈</span>
+                    <h2 class="font-serif text-3xl sm:text-4xl font-bold text-nightSky mt-2">
+                        Hasta que nos volvamos a encontrar
+                    </h2>
+                </div>
+
+                <!-- Cita principal solicitada -->
+                <blockquote class="my-8 p-6 sm:p-8 rounded-2xl bg-softAmber/60 border-l-4 border-warmGold text-center">
+                    <p class="font-serif italic text-2xl sm:text-3xl text-nightSky leading-relaxed font-semibold">
+                        “Gracias por llenar mi vida de amor, mi laquil bello y mi patas de cerdito hermoso. Tu huellita quedó para siempre en mi corazón.”
+                    </p>
+                    <footer class="mt-3 text-sm text-stone-600 font-medium tracking-wide">
+                        🐾🤍 Para siempre tuyo
+                    </footer>
+                </blockquote>
+
+                <!-- Palabras de consuelo sobre el Puente del Arcoíris -->
+                <div class="space-y-5 text-stone-700 text-base sm:text-lg leading-relaxed font-normal">
+                    <p>
+                        Dicen que justo antes del cielo existe un lugar maravilloso llamado el <strong>Puente del Arcoíris</strong>. Allí no hay dolor, ni tristeza, ni cansancio; solo prados verdes bañados por un sol tibio donde los perritos más amados corren libres y felices.
+                    </p>
+                    <p>
+                        Hoy Chilaquil cruzó ese puente llevando consigo todo el amor, los apapachos y los momentos tan felices que compartió contigo. Porque aunque sus patitas ya no hagan ruido por la casa, su espíritu sigue caminando a tu lado en cada recuerdo bonito.
+                    </p>
+                    <p class="font-serif italic text-xl text-nightSky text-center pt-4">
+                        No es un adiós definitivo, pequeño Chilaquil; es un “nos vemos luego” donde volveremos a abrazarnos.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. RINCÓN INTERACTIVO: VELA VIRTUAL Y HUELLITAS AL CIELO -->
+        <section aria-label="Vela conmemorativa interactiva" class="my-14 reveal">
+            <div class="bg-nightSky/90 text-cream rounded-3xl p-8 sm:p-12 shadow-2xl border border-warmGold/30 max-w-2xl mx-auto text-center relative overflow-hidden">
+                <h3 class="font-serif text-3xl sm:text-4xl font-semibold text-amber-100">
+                    Una luz para guiar tu camino
+                </h3>
+                <p class="text-cream/80 text-sm sm:text-base mt-2 max-w-md mx-auto">
+                    Toca la velita para encenderla o apagarla, o envía huellitas llenas de amor hasta el cielo de los perritos.
+                </p>
+
+                <!-- Vela Virtual Interactiva -->
+                <div class="my-10 flex flex-col items-center justify-center">
+                    <button id="candleButton" aria-label="Encender o apagar vela por Chilaquil" class="group relative flex flex-col items-center focus:outline-none cursor-pointer p-4">
+                        <!-- Halo de luz -->
+                        <div id="candleGlow" class="w-24 h-24 rounded-full bg-amber-300/20 candle-glow absolute -top-4 transition-opacity duration-700"></div>
+
+                        <!-- Flama SVG -->
+                        <svg id="candleFlame" class="w-10 h-14 candle-flame relative z-10 -mb-1" viewBox="0 0 40 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M20 2C20 2 35 22 35 38C35 47.9411 28.2843 56 20 56C11.7157 56 5 47.9411 5 38C5 22 20 2 20 2Z" fill="url(#flameOuter)"/>
+                            <path d="M20 18C20 18 28 30 28 40C28 45.5228 24.4183 50 20 50C15.5817 50 12 45.5228 12 40C12 30 20 18 20 18Z" fill="url(#flameInner)"/>
+                            <defs>
+                                <linearGradient id="flameOuter" x1="20" y1="2" x2="20" y2="56" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#FEF08A"/>
+                                    <stop offset="0.55" stop-color="#F59E0B"/>
+                                    <stop offset="1" stop-color="#EA580C"/>
+                                </linearGradient>
+                                <linearGradient id="flameInner" x1="20" y1="18" x2="20" y2="50" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#FFFFFF"/>
+                                    <stop offset="1" stop-color="#FDE047"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+
+                        <!-- Pabilo -->
+                        <div class="w-1 h-2.5 bg-stone-800 rounded-full z-10"></div>
+
+                        <!-- Cuerpo de la vela -->
+                        <div class="w-16 h-28 bg-gradient-to-b from-amber-50 via-cream to-stone-200 rounded-t-xl rounded-b-md shadow-inner border-t-2 border-amber-200/80 relative overflow-hidden">
+                            <div class="absolute top-0 left-3 w-2 h-8 bg-amber-100/90 rounded-b-full"></div>
+                            <div class="absolute top-0 right-4 w-1.5 h-5 bg-amber-100/80 rounded-b-full"></div>
+                        </div>
+
+                        <!-- Platito dorado -->
+                        <div class="w-28 h-3 bg-gradient-to-r from-amber-600 via-warmGold to-amber-600 rounded-full shadow-lg -mt-0.5"></div>
+                    </button>
+
+                    <p id="candleStatusText" class="text-xs uppercase tracking-widest text-amber-200/90 mt-3 font-medium">
+                        ✨ Velita encendida en honor a Chilaquil ✨
+                    </p>
+                </div>
+
+                <!-- Botón para enviar amor / huellitas flotantes -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <button id="sendLoveBtn" class="px-7 py-3.5 rounded-full bg-gradient-to-r from-warmGold to-amber-300 text-nightSky font-semibold text-sm sm:text-base shadow-lg hover:shadow-warmGold/30 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer">
+                        <span>Enviar un abrazo al cielo</span>
+                        <span>🐾🤍</span>
+                    </button>
+                </div>
+
+                <p class="mt-5 text-sm text-cream/75">
+                    Abrazos y huellitas enviadas: <span id="loveCounter" class="font-semibold text-amber-200 text-base">1</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- Pie de página -->
+        <footer class="text-center text-stone-600 text-sm pt-6 pb-8">
+            <p class="font-serif italic text-lg text-nightSky/80">
+                Con todo el cariño del mundo, para recordar siempre a Chilaquil 🐾
+            </p>
+        </footer>
+    </main>
+
+    <!-- API de YouTube IFrame para música de fondo ("Happier" - Marshmello ft. Bastille) -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+    <script>
+        // Inicializar iconos de Lucide
+        lucide.createIcons();
+
+        // ---------------------------------------------------------
+        // 1. CIELO ESTRELLADO Y PARTÍCULAS DORADAS FLOTANTES
+        // ---------------------------------------------------------
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function createStars() {
+            stars = [];
+            const count = Math.min(95, Math.floor((window.innerWidth * window.innerHeight) / 14000));
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.8 + 0.5,
+                    alpha: Math.random(),
+                    speedY: Math.random() * 0.25 + 0.05,
+                    twinkleSpeed: Math.random() * 0.015 + 0.005,
+                    isGold: Math.random() > 0.45
+                });
+            }
+        }
+
+        function animateStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(star => {
+                star.alpha += star.twinkleSpeed;
+                if (star.alpha > 1 || star.alpha < 0.15) {
+                    star.twinkleSpeed = -star.twinkleSpeed;
+                }
+                star.y -= star.speedY;
+                if (star.y < 0) {
+                    star.y = canvas.height;
+                    star.x = Math.random() * canvas.width;
+                }
+
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fillStyle = star.isGold
+                    ? `rgba(253, 230, 138, ${star.alpha})`
+                    : `rgba(255, 253, 249, ${star.alpha * 0.85})`;
+                ctx.fill();
+            });
+            requestAnimationFrame(animateStars);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            createStars();
+        });
+        resizeCanvas();
+        createStars();
+        animateStars();
+
+        // ---------------------------------------------------------
+        // 2. ANIMACIÓN SUAVE AL HACER SCROLL (INTERSECTION OBSERVER)
+        // ---------------------------------------------------------
+        const revealElements = document.querySelectorAll('.reveal');
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, { threshold: 0.12 });
+
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        // ---------------------------------------------------------
+        // 3. VELA VIRTUAL Y HUELLITAS AL CIELO INTERACTIVAS
+        // ---------------------------------------------------------
+        const candleButton = document.getElementById('candleButton');
+        const candleFlame = document.getElementById('candleFlame');
+        const candleGlow = document.getElementById('candleGlow');
+        const candleStatusText = document.getElementById('candleStatusText');
+        let isCandleLit = true;
+
+        candleButton.addEventListener('click', (e) => {
+            isCandleLit = !isCandleLit;
+            if (isCandleLit) {
+                candleFlame.style.opacity = '1';
+                candleFlame.style.transform = 'scale(1)';
+                candleGlow.style.opacity = '1';
+                candleStatusText.textContent = '✨ Velita encendida en honor a Chilaquil ✨';
+                spawnFloatingIcons(e.clientX, e.clientY, 5);
+            } else {
+                candleFlame.style.opacity = '0';
+                candleFlame.style.transform = 'scale(0.2)';
+                candleGlow.style.opacity = '0';
+                candleStatusText.textContent = 'Toca la velita para volver a encenderla';
+            }
+        });
+
+        const sendLoveBtn = document.getElementById('sendLoveBtn');
+        const loveCounterEl = document.getElementById('loveCounter');
+        let loveCount = 1;
+
+        function spawnFloatingIcons(originX, originY, amount = 7) {
+            const symbols = ['🐾', '🤍', '✨', '💛', '🌟'];
+            for (let i = 0; i < amount; i++) {
+                const el = document.createElement('span');
+                el.className = 'floating-paw text-2xl select-none';
+                el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+
+                const offsetX = (Math.random() - 0.5) * 140;
+                const offsetY = (Math.random() - 0.5) * 40;
+                const rot = (Math.random() - 0.5) * 45;
+
+                el.style.left = `${(originX || window.innerWidth / 2) + offsetX}px`;
+                el.style.top = `${(originY || window.innerHeight / 2) + offsetY}px`;
+                el.style.setProperty('--rot', `${rot}deg`);
+                el.style.animationDelay = `${i * 0.08}s`;
+
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 2600);
+            }
+        }
+
+        sendLoveBtn.addEventListener('click', (e) => {
+            loveCount++;
+            loveCounterEl.textContent = loveCount;
+            const rect = sendLoveBtn.getBoundingClientRect();
+            spawnFloatingIcons(rect.left + rect.width / 2, rect.top, 8);
+        });
+
+        // ---------------------------------------------------------
+        // 4. REPRODUCTOR DE MÚSICA ("HAPPIER" - YOUTUBE + MP3 LOCAL)
+        // ---------------------------------------------------------
+        let ytPlayer = null;
+        let isYtReady = false;
+        let isPlaying = false;
+        let usingLocalAudio = false;
+
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const heroPlayBtn = document.getElementById('heroPlayBtn');
+        const playIcon = document.getElementById('playIcon');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const musicStatus = document.getElementById('musicStatus');
+        const trackTitle = document.getElementById('trackTitle');
+        const localAudioInput = document.getElementById('localAudioInput');
+        const localAudioPlayer = document.getElementById('localAudioPlayer');
+
+        function updatePlayerUI(playing) {
+            isPlaying = playing;
+            if (playing) {
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+                musicStatus.textContent = 'Reproduciendo suavemente...';
+            } else {
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+                musicStatus.textContent = 'En pausa';
+            }
+        }
+
+        // Inicialización oficial de YouTube IFrame API (ID: m7Bc3pLyij0 -> Marshmello - Happier)
+        window.onYouTubeIframeAPIReady = function () {
+            ytPlayer = new YT.Player('youtube-player', {
+                height: '1',
+                width: '1',
+                videoId: 'm7Bc3pLyij0',
+                playerVars: {
+                    autoplay: 0,
+                    controls: 0,
+                    loop: 1,
+                    playlist: 'm7Bc3pLyij0',
+                    playsinline: 1
+                },
+                events: {
+                    onReady: (event) => {
+                        isYtReady = true;
+                        event.target.setVolume(parseInt(volumeSlider.value, 10));
+                    },
+                    onStateChange: (event) => {
+                        if (!usingLocalAudio) {
+                            if (event.data === YT.PlayerState.PLAYING) {
+                                updatePlayerUI(true);
+                            } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
+                                updatePlayerUI(false);
+                            }
+                        }
+                    },
+                    onError: () => {
+                        musicStatus.textContent = 'Usa el ícono de carpeta para cargar MP3';
+                    }
+                }
+            });
+        };
+
+        function toggleMusic() {
+            if (usingLocalAudio) {
+                if (localAudioPlayer.paused) {
+                    localAudioPlayer.play().then(() => updatePlayerUI(true)).catch(() => {});
+                } else {
+                    localAudioPlayer.pause();
+                    updatePlayerUI(false);
+                }
+                return;
+            }
+
+            if (isYtReady && ytPlayer) {
+                if (isPlaying) {
+                    ytPlayer.pauseVideo();
+                    updatePlayerUI(false);
+                } else {
+                    ytPlayer.playVideo();
+                    updatePlayerUI(true);
+                }
+            } else {
+                musicStatus.textContent = 'Cargando audio... intenta de nuevo en un segundo';
+            }
+        }
+
+        playPauseBtn.addEventListener('click', toggleMusic);
+        heroPlayBtn.addEventListener('click', () => {
+            if (!isPlaying) {
+                toggleMusic();
+            }
+            const rect = heroPlayBtn.getBoundingClientRect();
+            spawnFloatingIcons(rect.left + rect.width / 2, rect.top, 6);
+        });
+
+        volumeSlider.addEventListener('input', (e) => {
+            const vol = parseInt(e.target.value, 10);
+            if (usingLocalAudio) {
+                localAudioPlayer.volume = vol / 100;
+            } else if (isYtReady && ytPlayer) {
+                ytPlayer.setVolume(vol);
+            }
+        });
+
+        // Permitir cargar un archivo de audio MP3 desde el dispositivo
+        localAudioInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            if (isYtReady && ytPlayer && isPlaying) {
+                ytPlayer.pauseVideo();
+            }
+
+            const objectUrl = URL.createObjectURL(file);
+            localAudioPlayer.src = objectUrl;
+            localAudioPlayer.volume = parseInt(volumeSlider.value, 10) / 100;
+            usingLocalAudio = true;
+            trackTitle.textContent = file.name.replace(/\.[^/.]+$/, "");
+            localAudioPlayer.play().then(() => updatePlayerUI(true)).catch(() => {});
+        });
+    </script>
+</body>
+</html>
